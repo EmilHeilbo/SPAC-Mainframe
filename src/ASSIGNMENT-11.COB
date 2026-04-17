@@ -33,9 +33,6 @@
 
        01  TRANSACTIONS.
            05  CUST-MAX             PIC 9(5)    VALUE ZEROES.
-           05  HIGHEST-BALANCES OCCURS 3 TIMES
-               INDEXED BY HIGH-IX.
-               10  TOP-CUSTOMERS    PIC 9(5)    VALUE ZEROES.
            05  TEMP-CUSTOMER        PIC X(20032).
            05  CUSTOMER OCCURS 1 TO 10000 TIMES
                    DEPENDING ON CUST-MAX
@@ -53,6 +50,9 @@
 
        01  STATISTICS.
            05  MAX-REPORTS          PIC 9(5)    VALUE ZEROES.
+           05  HIGHEST-BALANCES OCCURS 3 TIMES
+               INDEXED BY HIGH-IX.
+               10  TOP-CUSTOMERS    PIC 9(5)    VALUE ZEROES.
            05  TEMP-REPORT          PIC X(50)   VALUE SPACES.
            05  PRETTY-INBOUND       PIC Z(11)9.99.
            05  PRETTY-OUTBOUND      PIC Z(11)9.99+.

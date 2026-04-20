@@ -63,6 +63,8 @@
                10  INBOUND-DKK      PIC S9(15)V99  VALUE ZEROES.
                10  OUTBOUND-DKK     PIC S9(15)V99  VALUE ZEROES.
        01  STORES.
+           05  TOP-STORES  OCCURS 5 TIMES.
+               10  TOP-STORE        PIC 9(3)    VALUE ZEROES.
            05  MAX-STORES           PIC 9(6)    VALUE ZEROES.
            05  PRETTY-WHOLENUM      PIC Z(6)9   VALUE ZEROES.
            05  STORE   OCCURS 1 TO 100 TIMES
@@ -104,6 +106,7 @@
            *>PERFORM DISPLAY-MONTHLY-STATS
            DISPLAY "Generating store statistics"
            PERFORM GENERATE-STORE-STATS
+           PERFORM FIND-TOP-STORES
            PERFORM DISPLAY-STORE-STATS
            STOP RUN.
 
@@ -314,7 +317,7 @@
            EXIT.
 
        DISPLAY-MONTHLY-STATS.
-           DISPLAY "|---------|-----------------|------------------|"
+           DISPLAY "/---------|-----------------|------------------\"
            DISPLAY "| YYYY-MM |  Inbound (DKK)  |  Outbound (DKK)  |"
            DISPLAY "|---------|-----------------|------------------|"
            PERFORM VARYING REPORT-IX FROM 1 BY 1
@@ -325,7 +328,7 @@
                DISPLAY "| " STAT-PERIOD(REPORT-IX) " | "
                    PRETTY-INBOUND " | " PRETTY-OUTBOUND " |"
            END-PERFORM
-           DISPLAY "|---------|-----------------|------------------|"
+           DISPLAY "\---------|-----------------|------------------/"
            EXIT.
 
        GENERATE-STORE-STATS.
@@ -378,5 +381,33 @@
                MOVE STORE-TX-COUNT(CURRENT-IX) TO PRETTY-WHOLENUM
                DISPLAY "| " STORE-NAME(CURRENT-IX) " | "
                    FUNCTION TRIM(PRETTY-WHOLENUM) " |"
+           END-PERFORM
+           DISPLAY "Top stores by turnover:"
+           PERFORM VARYING HIGH-IX FROM 1 BY 1 UNTIL HIGH-IX > 5
+               INITIALIZE PRETTY-INBOUND
+               MOVE TURNOVER(TOP-STORE(HIGH-IX)) TO PRETTY-INBOUND
+               DISPLAY STORE-NAME(TOP-STORE(HIGH-IX)) ": "
+                   PRETTY-INBOUND " DKK"
+           END-PERFORM
+           EXIT.
+
+       FIND-TOP-STORES.
+           PERFORM VARYING STORE-IX FROM 1 BY 1
+                   UNTIL STORE-IX > MAX-STORES
+               MOVE "N" TO INSTANCE-FOUND
+               PERFORM VARYING HIGH-IX FROM 1 BY 1
+                       UNTIL HIGH-IX > 5 OR FOUND
+               IF TOP-STORE(HIGH-IX) = 0
+                   MOVE "Y" TO INSTANCE-FOUND
+                   MOVE STORE-IX TO TOP-STORE(HIGH-IX)
+               ELSE IF TURNOVER(TOP-STORE(HIGH-IX)) < TURNOVER(STORE-IX)
+                   MOVE "Y" TO INSTANCE-FOUND
+                   IF HIGH-IX < 5
+                       MOVE TOP-STORE(HIGH-IX) TO TOP-STORE(HIGH-IX + 1)
+                   END-IF
+                   MOVE STORE-IX TO TOP-STORE(HIGH-IX)
+               END-IF
+               END-IF
+               END-PERFORM
            END-PERFORM
            EXIT.

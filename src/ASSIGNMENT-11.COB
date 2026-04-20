@@ -25,59 +25,58 @@
 
        WORKING-STORAGE SECTION.
        01  BANKS.
-           05  BANK-COUNT           PIC 999    VALUE ZEROES.
-           05  BANK-INFO OCCURS 1 TO 500 TIMES
-                   DEPENDING ON BANK-COUNT
-                   INDEXED BY BANK-INDEX.
+           05  BANK-COUNT           PIC 999       VALUE ZEROES.
+           05  BANK-INFO       OCCURS 1 TO 500 TIMES
+                               DEPENDING ON BANK-COUNT
+                               INDEXED BY BANK-INDEX.
                COPY BANK.
 
        01  TRANSACTIONS.
-           05  CUST-MAX             PIC 9(5)    VALUE ZEROES.
+           05  CUST-MAX             PIC 9(5)       VALUE ZEROES.
            05  TEMP-CUSTOMER        PIC X(20032).
-           05  CUSTOMER OCCURS 1 TO 10000 TIMES
-                   DEPENDING ON CUST-MAX
-                   INDEXED BY CUST-IX.
-               06  CUST-CPR         PIC X(11)   VALUE SPACES.
-               06  CUST-BALANCE     PIC S9(15)V99 VALUE 50000.00.
-               06  TRANS-COUNT      PIC 9(3)    VALUE ZEROES.
-               06  TRANSACTION OCCURS 100 TIMES INDEXED BY TRANS-IX.
+           05  CUSTOMER        OCCURS 1 TO 10000 TIMES
+                               DEPENDING ON CUST-MAX
+                               INDEXED BY CUST-IX.
+               06  CUST-CPR         PIC X(11)      VALUE SPACES.
+               06  CUST-BALANCE     PIC S9(15)V99  VALUE 50000.00.
+               06  TRANS-COUNT      PIC 9(3)       VALUE ZEROES.
+               06  TRANSACTION OCCURS 100 TIMES    INDEXED BY TRANS-IX.
                    COPY TRANSACT.
 
-       77  USD-RATE      PIC 9V99    VALUE 6.80.
-       77  EUR-RATE      PIC 9V99    VALUE 7.50.
-       77  RECIPIENT-INDENT         PIC X(20)   VALUE SPACES.
+       77  USD-RATE                 PIC 9V99       VALUE 6.80.
+       77  EUR-RATE                 PIC 9V99       VALUE 7.50.
+       77  RECIPIENT-INDENT         PIC X(20)      VALUE SPACES.
        77  BUBBLE-IX                PIC 9(5).
 
        01  STATISTICS.
-           05  MAX-REPORTS          PIC 9(5)    VALUE ZEROES.
-           05  HIGHEST-BALANCES OCCURS 3 TIMES
-               INDEXED BY HIGH-IX.
-               10  TOP-CUSTOMERS    PIC 9(5)    VALUE ZEROES.
-           05  TEMP-REPORT          PIC X(50)   VALUE SPACES.
-           05  PRETTY-INBOUND       PIC Z(11)9.99.
-           05  PRETTY-OUTBOUND      PIC Z(11)9.99+.
-           05  MONTHLY-STATS OCCURS 1 TO 10000 TIMES
-                   DEPENDING ON MAX-REPORTS
-                   INDEXED BY REPORT-IX.
-               10  STAT-PERIOD      PIC X(7)    VALUE SPACES. *> YYYY-MM
+           05  MAX-REPORTS          PIC 9(5)       VALUE ZEROES.
+           05  TOP-CUSTOMERS   OCCURS 3 TIMES      INDEXED BY IX.
+               10  TOP-CUSTOMER     PIC 9(5)       VALUE ZEROES.
+           05  TEMP-REPORT          PIC X(50)      VALUE SPACES.
+           05  INBOUND-PRETTY       PIC Z(11)9.99.
+           05  OUTBOUND-PRETTY      PIC Z(11)9.99+.
+           05  MONTHLY-STATS   OCCURS 1 TO 10000 TIMES
+                               DEPENDING ON MAX-REPORTS
+                               INDEXED BY REPORT-IX.
+               10  STAT-PERIOD      PIC X(7)       VALUE SPACES.      *>YYYY-MM
                10  INBOUND-DKK      PIC S9(15)V99  VALUE ZEROES.
                10  OUTBOUND-DKK     PIC S9(15)V99  VALUE ZEROES.
        01  STORES.
-           05  TOP-STORES  OCCURS 5 TIMES.
-               10  TOP-STORE        PIC 9(3)    VALUE ZEROES.
-           05  MAX-STORES           PIC 9(6)    VALUE ZEROES.
-           05  PRETTY-WHOLENUM      PIC Z(6)9   VALUE ZEROES.
-           05  STORE   OCCURS 1 TO 100 TIMES
-                       DEPENDING ON MAX-STORES
-                       INDEXED BY STORE-IX.
-               10  STORE-NAME       PIC X(20)   VALUE SPACES.
-               10  STORE-TX-COUNT   PIC 9(7)    VALUE ZEROES.
-               10  TURNOVER         PIC 9(15)V99 VALUE ZEROES.
+           05  TOP-STORES     OCCURS 5 TIMES.
+               10  TOP-STORE        PIC 9(3)       VALUE ZEROES.
+           05  MAX-STORES           PIC 9(6)       VALUE ZEROES.
+           05  PRETTY-WHOLENUM      PIC Z(6)9      VALUE ZEROES.
+           05  STORE           OCCURS 1 TO 100 TIMES
+                               DEPENDING ON MAX-STORES
+                               INDEXED BY STORE-IX.
+               10  STORE-NAME       PIC X(20)      VALUE SPACES.
+               10  STORE-TX-COUNT   PIC 9(7)       VALUE ZEROES.
+               10  TURNOVER         PIC 9(15)V99   VALUE ZEROES.
 
        01  CURRENT-INFO.
-           05  CURRENT-AMOUNT       PIC S9(13)V99 VALUE ZEROES.
+           05  CURRENT-AMOUNT       PIC S9(13)V99  VALUE ZEROES.
            05  CURRENT-CPR          PIC X(15).
-           05  CURRENT-IX           PIC 9(5)    VALUE ZEROES.
+           05  CURRENT-IX           PIC 9(5)       VALUE ZEROES.
            05  CURRENT-CURRENCY     PIC X(3).
            05  CURRENT-BALANCE      PIC Z(14)9.99+.
 
@@ -96,11 +95,11 @@
                    UNTIL CUST-IX > CUST-MAX.
       *    Option to sort customers by balance exists as a sanity-check
            *>PERFORM BUBBLE-SORT-CUSTOMERS.
-           *>PERFORM VARYING HIGH-IX FROM 1 BY 1 UNTIL HIGH-IX > 3
-           *>    MOVE HIGH-IX TO TOP-CUSTOMERS(HIGH-IX)
+           *>PERFORM VARYING IX FROM 1 BY 1 UNTIL IX > 3
+           *>    MOVE IX TO TOP-CUSTOMER(IX)
            *>END-PERFORM
       *    Quick pass over CUSTOMERS to find the highest balances
-           *>PERFORM FIND-HIGHEST-BALANCES
+           *>PERFORM FIND-TOP-CUSTOMERS
            *>PERFORM DISPLAY-TOP-3-CUSTOMERS
            *>PERFORM GENERATE-MONTHLY-STATS
            *>PERFORM DISPLAY-MONTHLY-STATS
@@ -200,21 +199,21 @@
            END-PERFORM
            EXIT.
 
-       FIND-HIGHEST-BALANCES.
+       FIND-TOP-CUSTOMERS.
            PERFORM VARYING CUST-IX FROM 1 BY 1 UNTIL CUST-IX > CUST-MAX
                MOVE "N" TO INSTANCE-FOUND
-               PERFORM VARYING HIGH-IX FROM 1 BY 1
-                       UNTIL HIGH-IX > 3 OR FOUND
-                   IF TOP-CUSTOMERS(HIGH-IX) = 0
-                       MOVE CUST-IX TO TOP-CUSTOMERS(HIGH-IX)
+               PERFORM VARYING IX FROM 1 BY 1
+                       UNTIL IX > 3 OR FOUND
+                   IF TOP-CUSTOMER(IX) = 0
+                       MOVE CUST-IX TO TOP-CUSTOMER(IX)
                        MOVE "Y" TO INSTANCE-FOUND
                    ELSE IF CUST-BALANCE(CUST-IX)
-                           > CUST-BALANCE(TOP-CUSTOMERS(HIGH-IX))
-                       IF HIGH-IX < 3
-                           MOVE TOP-CUSTOMERS(HIGH-IX)
-                               TO TOP-CUSTOMERS(HIGH-IX + 1)
+                           > CUST-BALANCE(TOP-CUSTOMER(IX))
+                       IF IX < 3
+                           MOVE TOP-CUSTOMER(IX)
+                               TO TOP-CUSTOMER(IX + 1)
                        END-IF
-                       MOVE CUST-IX TO TOP-CUSTOMERS(HIGH-IX)
+                       MOVE CUST-IX TO TOP-CUSTOMER(IX)
                        MOVE "Y" TO INSTANCE-FOUND
                    END-IF
                    END-IF
@@ -240,14 +239,14 @@
            EXIT.
 
        DISPLAY-TOP-3-CUSTOMERS.
-           PERFORM VARYING HIGH-IX FROM 1 BY 1 UNTIL HIGH-IX > 3
+           PERFORM VARYING IX FROM 1 BY 1 UNTIL IX > 3
                INITIALIZE CURRENT-BALANCE
-               MOVE CUST-BALANCE(TOP-CUSTOMERS(HIGH-IX))
+               MOVE CUST-BALANCE(TOP-CUSTOMER(IX))
                    TO CURRENT-BALANCE
                DISPLAY "Customer ID: " FUNCTION TRIM(TRANS-ACCT-ID OF
-                       TRANSACTION(TOP-CUSTOMERS(HIGH-IX), 1))
+                       TRANSACTION(TOP-CUSTOMER(IX), 1))
                    "; Name: " FUNCTION TRIM(TRANS-NAME OF
-                           TRANSACTION(TOP-CUSTOMERS(HIGH-IX), 1))
+                           TRANSACTION(TOP-CUSTOMER(IX), 1))
                    "; Balance: " FUNCTION TRIM(CURRENT-BALANCE) " DKK"
            END-PERFORM
            EXIT.
@@ -322,11 +321,11 @@
            DISPLAY "|---------|-----------------|------------------|"
            PERFORM VARYING REPORT-IX FROM 1 BY 1
                    UNTIL REPORT-IX > MAX-REPORTS
-               INITIALIZE PRETTY-INBOUND PRETTY-OUTBOUND
-               MOVE INBOUND-DKK(REPORT-IX) TO PRETTY-INBOUND
-               MOVE OUTBOUND-DKK(REPORT-IX) TO PRETTY-OUTBOUND
+               INITIALIZE INBOUND-PRETTY OUTBOUND-PRETTY
+               MOVE INBOUND-DKK(REPORT-IX) TO INBOUND-PRETTY
+               MOVE OUTBOUND-DKK(REPORT-IX) TO OUTBOUND-PRETTY
                DISPLAY "| " STAT-PERIOD(REPORT-IX) " | "
-                   PRETTY-INBOUND " | " PRETTY-OUTBOUND " |"
+                   INBOUND-PRETTY " | " OUTBOUND-PRETTY " |"
            END-PERFORM
            DISPLAY "\---------|-----------------|------------------/"
            EXIT.
@@ -372,7 +371,7 @@
            EXIT.
 
        DISPLAY-STORE-STATS.
-           INITIALIZE CURRENT-IX PRETTY-INBOUND
+           INITIALIZE CURRENT-IX INBOUND-PRETTY
            DISPLAY "|      Store name      | Transaction count |"
            DISPLAY "|----------------------|-------------------|"
            PERFORM VARYING CURRENT-IX FROM 1 BY 1
@@ -383,11 +382,11 @@
                    FUNCTION TRIM(PRETTY-WHOLENUM) " |"
            END-PERFORM
            DISPLAY "Top stores by turnover:"
-           PERFORM VARYING HIGH-IX FROM 1 BY 1 UNTIL HIGH-IX > 5
-               INITIALIZE PRETTY-INBOUND
-               MOVE TURNOVER(TOP-STORE(HIGH-IX)) TO PRETTY-INBOUND
-               DISPLAY STORE-NAME(TOP-STORE(HIGH-IX)) ": "
-                   PRETTY-INBOUND " DKK"
+           PERFORM VARYING IX FROM 1 BY 1 UNTIL IX > 5
+               INITIALIZE INBOUND-PRETTY
+               MOVE TURNOVER(TOP-STORE(IX)) TO INBOUND-PRETTY
+               DISPLAY STORE-NAME(TOP-STORE(IX)) ": "
+                   INBOUND-PRETTY " DKK"
            END-PERFORM
            EXIT.
 
@@ -395,17 +394,17 @@
            PERFORM VARYING STORE-IX FROM 1 BY 1
                    UNTIL STORE-IX > MAX-STORES
                MOVE "N" TO INSTANCE-FOUND
-               PERFORM VARYING HIGH-IX FROM 1 BY 1
-                       UNTIL HIGH-IX > 5 OR FOUND
-               IF TOP-STORE(HIGH-IX) = 0
+               PERFORM VARYING IX FROM 1 BY 1
+                       UNTIL IX > 5 OR FOUND
+               IF TOP-STORE(IX) = 0
                    MOVE "Y" TO INSTANCE-FOUND
-                   MOVE STORE-IX TO TOP-STORE(HIGH-IX)
-               ELSE IF TURNOVER(TOP-STORE(HIGH-IX)) < TURNOVER(STORE-IX)
+                   MOVE STORE-IX TO TOP-STORE(IX)
+               ELSE IF TURNOVER(TOP-STORE(IX)) < TURNOVER(STORE-IX)
                    MOVE "Y" TO INSTANCE-FOUND
-                   IF HIGH-IX < 5
-                       MOVE TOP-STORE(HIGH-IX) TO TOP-STORE(HIGH-IX + 1)
+                   IF IX < 5
+                       MOVE TOP-STORE(IX) TO TOP-STORE(IX + 1)
                    END-IF
-                   MOVE STORE-IX TO TOP-STORE(HIGH-IX)
+                   MOVE STORE-IX TO TOP-STORE(IX)
                END-IF
                END-IF
                END-PERFORM

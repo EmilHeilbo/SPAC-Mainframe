@@ -204,19 +204,25 @@
                MOVE "N" TO INSTANCE-FOUND
                PERFORM VARYING IX FROM 1 BY 1
                        UNTIL IX > 3 OR FOUND
-                   IF TOP-CUSTOMER(IX) = 0
-                       MOVE CUST-IX TO TOP-CUSTOMER(IX)
-                       MOVE "Y" TO INSTANCE-FOUND
-                   ELSE IF CUST-BALANCE(CUST-IX)
-                           > CUST-BALANCE(TOP-CUSTOMER(IX))
-                       IF IX < 3
-                           MOVE TOP-CUSTOMER(IX)
-                               TO TOP-CUSTOMER(IX + 1)
-                       END-IF
-                       MOVE CUST-IX TO TOP-CUSTOMER(IX)
-                       MOVE "Y" TO INSTANCE-FOUND
-                   END-IF
-                   END-IF
+                   EVALUATE TRUE
+                       WHEN TOP-CUSTOMER(IX) =0
+                           PERFORM
+                           MOVE "Y" TO INSTANCE-FOUND
+                           MOVE CUST-IX TO TOP-CUSTOMER(IX)
+                           END-PERFORM
+                       WHEN CUST-BALANCE(CUST-IX)
+                               > CUST-BALANCE(TOP-CUSTOMER(IX))
+                           PERFORM
+                           MOVE "Y" TO INSTANCE-FOUND
+                           IF IX < 3
+                               MOVE TOP-CUSTOMER(IX)
+                                   TO TOP-CUSTOMER(IX + 1)
+                           END-IF
+                           MOVE CUST-IX TO TOP-CUSTOMER(IX)
+                           END-PERFORM
+                       WHEN OTHER
+                           CONTINUE
+                   END-EVALUATE
                END-PERFORM
            END-PERFORM
            EXIT.
@@ -396,17 +402,23 @@
                MOVE "N" TO INSTANCE-FOUND
                PERFORM VARYING IX FROM 1 BY 1
                        UNTIL IX > 5 OR FOUND
-               IF TOP-STORE(IX) = 0
-                   MOVE "Y" TO INSTANCE-FOUND
-                   MOVE STORE-IX TO TOP-STORE(IX)
-               ELSE IF TURNOVER(TOP-STORE(IX)) < TURNOVER(STORE-IX)
-                   MOVE "Y" TO INSTANCE-FOUND
-                   IF IX < 5
-                       MOVE TOP-STORE(IX) TO TOP-STORE(IX + 1)
-                   END-IF
-                   MOVE STORE-IX TO TOP-STORE(IX)
-               END-IF
-               END-IF
+               EVALUATE TRUE
+                   WHEN TOP-STORE(IX) = 0
+                       PERFORM
+                       MOVE "Y" TO INSTANCE-FOUND
+                       MOVE STORE-IX TO TOP-STORE(IX)
+                       END-PERFORM
+                   WHEN TURNOVER(TOP-STORE(IX)) < TURNOVER(STORE-IX)
+                       PERFORM
+                       MOVE "Y" TO INSTANCE-FOUND
+                       IF IX < 5
+                           MOVE TOP-STORE(IX) TO TOP-STORE(IX + 1)
+                       END-IF
+                       MOVE STORE-IX TO TOP-STORE(IX)
+                       END-PERFORM
+                   WHEN OTHER
+                       CONTINUE
+               END-EVALUATE
                END-PERFORM
            END-PERFORM
            EXIT.

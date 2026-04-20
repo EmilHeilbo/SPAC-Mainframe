@@ -52,7 +52,8 @@
            05  MAX-REPORTS          PIC 9(5)       VALUE ZEROES.
            05  TOP-CUSTOMERS   OCCURS 3 TIMES      INDEXED BY IX.
                10  TOP-CUSTOMER     PIC 9(5)       VALUE ZEROES.
-           05  TEMP-REPORT          PIC X(50)      VALUE SPACES.
+           05  TEMP-REPORT          PIC X(80)      VALUE SPACES.
+           05  TEMP-TYPE            PIC X(15)      VALUE SPACES.
            05  INBOUND-PRETTY       PIC Z(11)9.99.
            05  OUTBOUND-PRETTY      PIC Z(11)9.99+.
            05  MONTHLY-STATS   OCCURS 1 TO 10000 TIMES
@@ -61,16 +62,19 @@
                10  STAT-PERIOD      PIC X(7)       VALUE SPACES.      *>YYYY-MM
                10  INBOUND-DKK      PIC S9(15)V99  VALUE ZEROES.
                10  OUTBOUND-DKK     PIC S9(15)V99  VALUE ZEROES.
+               10  COUNT-INBOUND    PIC 9(7)       VALUE ZEROES.
+               10  COUNT-OUTBOUND   PIC 9(7)       VALUE ZEROES.
+               10  COUNT-WITHDRAW   PIC 9(7)       VALUE ZEROES.
+
        01  STORES.
            05  TOP-STORES     OCCURS 5 TIMES.
                10  TOP-STORE        PIC 9(3)       VALUE ZEROES.
            05  MAX-STORES           PIC 9(6)       VALUE ZEROES.
-           05  PRETTY-WHOLENUM      PIC Z(6)9      VALUE ZEROES.
            05  STORE           OCCURS 1 TO 100 TIMES
                                DEPENDING ON MAX-STORES
                                INDEXED BY STORE-IX.
                10  STORE-NAME       PIC X(20)      VALUE SPACES.
-               10  STORE-TX-COUNT   PIC 9(7)       VALUE ZEROES.
+               10  STORE-TX-COUNT   PIC 9(8)       VALUE ZEROES.
                10  TURNOVER         PIC 9(15)V99   VALUE ZEROES.
 
        01  CURRENT-INFO.
@@ -101,8 +105,8 @@
       *    Quick pass over CUSTOMERS to find the highest balances
            *>PERFORM FIND-TOP-CUSTOMERS
            *>PERFORM DISPLAY-TOP-3-CUSTOMERS
-           *>PERFORM GENERATE-MONTHLY-STATS
-           *>PERFORM DISPLAY-MONTHLY-STATS
+           PERFORM GENERATE-MONTHLY-STATS
+           PERFORM DISPLAY-MONTHLY-STATS
            DISPLAY "Generating store statistics"
            PERFORM GENERATE-STORE-STATS
            PERFORM FIND-TOP-STORES
@@ -315,6 +319,14 @@
                    ELSE
                        ADD CURRENT-AMOUNT TO INBOUND-DKK(CURRENT-IX)
                    END-IF
+                   EVALUATE TRANS-TYPE OF TRANSACTION(CUST-IX, TRANS-IX)
+                       WHEN "Indbetaling    "
+                           ADD 1 TO COUNT-INBOUND(CURRENT-IX)
+                       WHEN "Udbetaling     "
+                           ADD 1 TO COUNT-OUTBOUND(CURRENT-IX)
+                       WHEN OTHER
+                           ADD 1 TO COUNT-WITHDRAW(CURRENT-IX)
+                   END-EVALUATE
                END-PERFORM
            END-PERFORM
       *    Now it's time to sort them all from earliest to latest
@@ -322,18 +334,43 @@
            EXIT.
 
        DISPLAY-MONTHLY-STATS.
-           DISPLAY "/---------|-----------------|------------------\"
-           DISPLAY "| YYYY-MM |  Inbound (DKK)  |  Outbound (DKK)  |"
-           DISPLAY "|---------|-----------------|------------------|"
+           DISPLAY "/---------|-----------------"
+               "|------------------|------------------\"
+           DISPLAY "| YYYY-MM |  Inbound (DKK)  "
+               "|  Outbound (DKK)  | Most common type |"
+           DISPLAY "|---------|-----------------"
+               "|------------------|------------------|"
            PERFORM VARYING REPORT-IX FROM 1 BY 1
                    UNTIL REPORT-IX > MAX-REPORTS
                INITIALIZE INBOUND-PRETTY OUTBOUND-PRETTY
                MOVE INBOUND-DKK(REPORT-IX) TO INBOUND-PRETTY
                MOVE OUTBOUND-DKK(REPORT-IX) TO OUTBOUND-PRETTY
+               INITIALIZE TEMP-TYPE
+               EVALUATE TRUE
+                   WHEN COUNT-INBOUND(REPORT-IX)
+                           > COUNT-OUTBOUND(REPORT-IX)
+                       AND COUNT-INBOUND(REPORT-IX)
+                           > COUNT-WITHDRAW(REPORT-IX)
+                       MOVE "Inbound" TO TEMP-TYPE
+                   WHEN COUNT-OUTBOUND(REPORT-IX)
+                           > COUNT-INBOUND(REPORT-IX)
+                       AND COUNT-OUTBOUND(REPORT-IX)
+                           > COUNT-WITHDRAW(REPORT-IX)
+                       MOVE "Outbound" TO TEMP-TYPE
+                   WHEN COUNT-WITHDRAW(REPORT-IX)
+                           > COUNT-INBOUND(REPORT-IX)
+                       AND COUNT-WITHDRAW(REPORT-IX)
+                           > COUNT-OUTBOUND(REPORT-IX)
+                       MOVE "Outbound" TO TEMP-TYPE
+                   WHEN OTHER
+                       MOVE "Multiple tied" TO TEMP-TYPE
+               END-EVALUATE
                DISPLAY "| " STAT-PERIOD(REPORT-IX) " | "
-                   INBOUND-PRETTY " | " OUTBOUND-PRETTY " |"
+                   INBOUND-PRETTY " | " OUTBOUND-PRETTY " |  "
+                   TEMP-TYPE " |"
            END-PERFORM
-           DISPLAY "\---------|-----------------|------------------/"
+           DISPLAY "\---------|-----------------"
+               "|------------------|------------------/"
            EXIT.
 
        GENERATE-STORE-STATS.
@@ -378,14 +415,12 @@
 
        DISPLAY-STORE-STATS.
            INITIALIZE CURRENT-IX INBOUND-PRETTY
-           DISPLAY "|      Store name      | Transaction count |"
-           DISPLAY "|----------------------|-------------------|"
+           DISPLAY "|      Store Name      | Tx Count |"
+           DISPLAY "|----------------------|----------|"
            PERFORM VARYING CURRENT-IX FROM 1 BY 1
                    UNTIL CURRENT-IX > MAX-STORES
-               INITIALIZE PRETTY-WHOLENUM
-               MOVE STORE-TX-COUNT(CURRENT-IX) TO PRETTY-WHOLENUM
                DISPLAY "| " STORE-NAME(CURRENT-IX) " | "
-                   FUNCTION TRIM(PRETTY-WHOLENUM) " |"
+                   STORE-TX-COUNT(CURRENT-IX) " |"
            END-PERFORM
            DISPLAY "Top stores by turnover:"
            PERFORM VARYING IX FROM 1 BY 1 UNTIL IX > 5

@@ -62,6 +62,15 @@
                10  STAT-PERIOD      PIC X(7)    VALUE SPACES. *> YYYY-MM
                10  INBOUND-DKK      PIC S9(15)V99  VALUE ZEROES.
                10  OUTBOUND-DKK     PIC S9(15)V99  VALUE ZEROES.
+       01  STORES.
+           05  MAX-STORES           PIC 9(6)    VALUE ZEROES.
+           05  PRETTY-WHOLENUM      PIC Z(6)9   VALUE ZEROES.
+           05  STORE   OCCURS 1 TO 100 TIMES
+                       DEPENDING ON MAX-STORES
+                       INDEXED BY STORE-IX.
+               10  STORE-NAME       PIC X(20)   VALUE SPACES.
+               10  STORE-TX-COUNT   PIC 9(7)    VALUE ZEROES.
+               10  TURNOVER         PIC 9(15)V99 VALUE ZEROES.
 
        01  CURRENT-INFO.
            05  CURRENT-AMOUNT       PIC S9(13)V99 VALUE ZEROES.
@@ -89,10 +98,13 @@
            *>    MOVE HIGH-IX TO TOP-CUSTOMERS(HIGH-IX)
            *>END-PERFORM
       *    Quick pass over CUSTOMERS to find the highest balances
-           PERFORM FIND-HIGHEST-BALANCES
-           PERFORM DISPLAY-TOP-3-CUSTOMERS.
-           PERFORM GENERATE-MONTHLY-STATS.
-           PERFORM DISPLAY-MONTHLY-STATS
+           *>PERFORM FIND-HIGHEST-BALANCES
+           *>PERFORM DISPLAY-TOP-3-CUSTOMERS
+           *>PERFORM GENERATE-MONTHLY-STATS
+           *>PERFORM DISPLAY-MONTHLY-STATS
+           DISPLAY "Generating store statistics"
+           PERFORM GENERATE-STORE-STATS
+           PERFORM DISPLAY-STORE-STATS
            STOP RUN.
 
        READ-BANKS.
@@ -314,4 +326,57 @@
                    PRETTY-INBOUND " | " PRETTY-OUTBOUND " |"
            END-PERFORM
            DISPLAY "|---------|-----------------|------------------|"
+           EXIT.
+
+       GENERATE-STORE-STATS.
+           *> Outer loop - customers:
+           PERFORM VARYING CUST-IX FROM 1 BY 1 UNTIL CUST-IX > CUST-MAX
+               *> Inner loop - transactions:
+               PERFORM VARYING TRANS-IX FROM 1 BY 1
+                       UNTIL TRANS-IX > TRANS-COUNT OF CUSTOMER(CUST-IX)
+                   *> Convert amount to DKK
+                   MOVE TRANS-CURRENCY OF TRANSACTION(CUST-IX, TRANS-IX)
+                           TO CURRENT-CURRENCY
+                   MOVE TRANS-AMOUNT OF TRANSACTION(CUST-IX, TRANS-IX)
+                           TO CURRENT-AMOUNT
+                   PERFORM CONVERT-CURRENT-AMOUNT
+                   *> Check if store exists, create new if not
+                   MOVE "N" TO INSTANCE-FOUND
+                   INITIALIZE CURRENT-IX
+                   IF MAX-STORES > 0
+                       SET STORE-IX TO 1
+                       SEARCH STORE VARYING STORE-IX
+                       WHEN STORE-NAME(STORE-IX) = TRANS-STORE
+                               OF TRANSACTION(CUST-IX, TRANS-IX)
+                       PERFORM
+                           MOVE "Y" TO INSTANCE-FOUND
+                           MOVE STORE-IX TO CURRENT-IX
+                       END-PERFORM
+                   END-IF
+                   IF NOT FOUND
+                       ADD 1 TO MAX-STORES
+                       MOVE MAX-STORES TO CURRENT-IX
+                       MOVE TRANS-STORE OF TRANSACTION(CUST-IX TRANS-IX)
+                           TO STORE-NAME(CURRENT-IX)
+                   END-IF
+                   ADD 1 TO STORE-TX-COUNT(CURRENT-IX)
+                   IF CURRENT-AMOUNT < 0
+                       MULTIPLY -1 BY CURRENT-AMOUNT
+                   END-IF
+                   ADD CURRENT-AMOUNT TO TURNOVER(CURRENT-IX)
+               END-PERFORM
+           END-PERFORM.
+           EXIT.
+
+       DISPLAY-STORE-STATS.
+           INITIALIZE CURRENT-IX PRETTY-INBOUND
+           DISPLAY "|      Store name      | Transaction count |"
+           DISPLAY "|----------------------|-------------------|"
+           PERFORM VARYING CURRENT-IX FROM 1 BY 1
+                   UNTIL CURRENT-IX > MAX-STORES
+               INITIALIZE PRETTY-WHOLENUM
+               MOVE STORE-TX-COUNT(CURRENT-IX) TO PRETTY-WHOLENUM
+               DISPLAY "| " STORE-NAME(CURRENT-IX) " | "
+                   FUNCTION TRIM(PRETTY-WHOLENUM) " |"
+           END-PERFORM
            EXIT.

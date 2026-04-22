@@ -132,44 +132,20 @@
        READ-TRANSACTIONS.
            DISPLAY "Transactions incoming!"
            OPEN INPUT TRANSACTION-FILE
-           MOVE "N" TO EOF-SWITCH
-           PERFORM UNTIL EOF
-           READ TRANSACTION-FILE
-               AT END
-                   MOVE "Y" TO EOF-SWITCH
-               NOT AT END
-                   *> Check if customer already exists
-                   IF NOT TRANS-CPR IN TRANS-RECORD = CURRENT-CPR
-                           AND NOT CUST-MAX = 10000
-                       MOVE "N" TO INSTANCE-FOUND
-                       IF CUST-MAX > 0
-                       SET CUST-IX TO 1
-                       SEARCH CUSTOMER VARYING CUST-IX
-                       WHEN CUST-CPR(CUST-IX) = FUNCTION TRIM(
-                               TRANS-CPR IN TRANS-RECORD)
-                       PERFORM
-                           MOVE TRANS-CPR IN TRANS-RECORD TO CURRENT-CPR
-                           MOVE CUST-IX TO CURRENT-IX
-                           MOVE "Y" TO INSTANCE-FOUND
-                       END-PERFORM
-                       END-IF
-                       IF NOT FOUND
-                           ADD 1 TO CUST-MAX
-                           MOVE CUST-MAX TO CUST-IX
-                       ELSE
-                           SET CUST-IX TO CURRENT-IX
-                       END-IF
-                       MOVE TRANS-CPR IN TRANS-RECORD TO CURRENT-CPR
-                       MOVE FUNCTION TRIM(CURRENT-CPR) TO CUST-CPR
-                               IN CUSTOMER(CUST-IX)
-                   END-IF
-                   IF TRANS-COUNT(CUST-IX) < 100
-                       ADD 1 TO TRANS-COUNT(CUST-IX)
-                       MOVE TRANS-RECORD TO TRANSACTION(CUST-IX
-                                               TRANS-COUNT(CUST-IX))
-                   END-IF
-           END-READ
-           END-PERFORM
+           COPY READINTO REPLACING
+               ==:IN-FILE:== BY TRANSACTION-FILE
+               ==:IN-RECORD:== BY TRANS-RECORD
+               ==:KEY-VAR:== BY TRANS-CPR
+               ==:MATCH-VAR:== BY INSTANCE-FOUND
+               ==:MATCH-88:== BY FOUND
+               ==:ABSOLUTE-MAX:== BY 10000
+               ==:OUTER-MAX:== BY CUST-MAX
+               ==:OUTER-IX:== BY CUST-IX
+               ==:CURRENT-KEY:== BY CURRENT-CPR
+               ==:OUTER-TABLE:== BY CUSTOMER
+               ==:INNER-TABLE:== BY TRANSACTION
+               ==:INNER-COUNT:== BY TRANS-COUNT
+               ==:INNER-MAX:== BY 100.
            CLOSE TRANSACTION-FILE
            DISPLAY "Read " CUST-MAX " customers."
            MOVE SPACES TO CURRENT-CPR

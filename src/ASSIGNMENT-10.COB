@@ -15,9 +15,11 @@
        DATA DIVISION.
        FILE SECTION.
        FD  BANK-FILE.
-       01  BANK-RECORD              PIC X(130).
+       01  BANK-RECORD.
+           COPY BANK.
        FD  TRANSACTION-FILE.
-       01  TRANS-RECORD             PIC X(200).
+       01  TRANS-RECORD.
+           COPY TRANSACT.
        FD  STATEMENTS-FILE.
        01  STMNT-RECORD             PIC U(120)  VALUE SPACES.
 
@@ -34,7 +36,6 @@
            05  CUSTOMER OCCURS 1 TO 10000 TIMES
                    DEPENDING ON CUST-MAX
                    INDEXED BY CUST-IX.
-               06  CUST-CPR        PIC X(11)   VALUE SPACES.
                06  TRANS-COUNT      PIC 9(3)    VALUE ZEROES.
                06  TRANSACTION OCCURS 100 TIMES.
                    COPY TRANSACT.
@@ -83,43 +84,21 @@
        READ-TRANSACTIONS.
            DISPLAY "Transactions incoming!"
            OPEN INPUT TRANSACTION-FILE
-           MOVE "N" TO EOF-SWITCH
-           PERFORM UNTIL EOF
-           READ TRANSACTION-FILE
-               AT END
-                   MOVE "Y" TO EOF-SWITCH
-               NOT AT END
-                   *> Check if customer already exists
-                   IF NOT TRANS-RECORD(1:15) = CURRENT-CPR
-                           AND NOT CUST-MAX = 10000
-                       MOVE "N" TO CPR-FOUND
-                       IF CUST-MAX > 0
-                       SET CUST-IX TO 1
-                       SEARCH CUSTOMER VARYING CUST-IX
-                       WHEN CUST-CPR(CUST-IX) = TRANS-RECORD(1:11)
-                       PERFORM
-                           MOVE TRANS-RECORD(1:15) TO CURRENT-CPR
-                           MOVE CUST-IX TO CURRENT-INDEX
-                           MOVE "Y" TO CPR-FOUND
-                       END-PERFORM
-                       END-IF
-                       IF NOT FOUND
-                           ADD 1 TO CUST-MAX
-                           MOVE CUST-MAX TO CUST-IX
-                       ELSE
-                           SET CUST-IX TO CURRENT-INDEX
-                       END-IF
-                       MOVE TRANS-RECORD(1:15) TO CURRENT-CPR
-                       MOVE CURRENT-CPR(1:11) TO CUST-CPR
-                               IN CUSTOMER(CUST-IX)
-                   END-IF
-                   IF TRANS-COUNT(CUST-IX) < 100
-                       ADD 1 TO TRANS-COUNT(CUST-IX)
-                       MOVE TRANS-RECORD TO TRANSACTION(CUST-IX
-                                               TRANS-COUNT(CUST-IX))
-                   END-IF
-           END-READ
-           END-PERFORM
+           COPY READINTO REPLACING
+               ==:IN-FILE:== BY TRANSACTION-FILE
+               ==:IN-RECORD:== BY TRANS-RECORD
+               ==:KEY-VAR:== BY TRANS-CPR
+               ==:MATCH-VAR:== BY CPR-FOUND
+               ==:MATCH-88:== BY FOUND
+               ==:ABSOLUTE-MAX:== BY 10000
+               ==:OUTER-MAX:== BY CUST-MAX
+               ==:OUTER-IX:== BY CUST-IX
+               ==:CURRENT-KEY:== BY CURRENT-CPR
+               ==:OUTER-TABLE:== BY CUSTOMER
+               ==:INNER-TABLE:== BY TRANSACTION
+               ==:INNER-COUNT:== BY TRANS-COUNT
+               ==:INNER-MAX:== BY 100
+               ==CURRENT-IX== BY CURRENT-INDEX.
            CLOSE TRANSACTION-FILE
            DISPLAY "Read " CUST-MAX " customers."
            MOVE SPACES TO CURRENT-CPR
@@ -134,20 +113,23 @@
            INITIALIZE CURRENT-AMOUNT CURRENT-TYPE CURRENT-AMOUNT-DKK
                    DKK-STRING AMOUNT-STRING
 
-           MOVE FUNCTION TRIM(TRANS-AMOUNT(CUST-IX CURRENT-INDEX))
+           MOVE FUNCTION TRIM(TRANS-AMOUNT
+               OF TRANSACTION(CUST-IX, CURRENT-INDEX))
                    TO CURRENT-AMOUNT
            MOVE CURRENT-AMOUNT TO PRETTY-NUMBER
            MOVE TRANS-TIMESTAMP
-                   IN TRANSACTION(CUST-IX CURRENT-INDEX)
+                   OF TRANSACTION(CUST-IX, CURRENT-INDEX)
                    TO CURRENT-TIMESTAMP
            INSPECT CURRENT-TIMESTAMP REPLACING ALL '.' BY ':'
            MOVE TRANS-TYPE
-                   IN TRANSACTION(CUST-IX CURRENT-INDEX)
+                   OF TRANSACTION(CUST-IX, CURRENT-INDEX)
                    TO CURRENT-TYPE
-           IF TRANS-CURRENCY(CUST-IX CURRENT-INDEX) = "USD"
+           IF TRANS-CURRENCY
+                   OF TRANSACTION(CUST-IX, CURRENT-INDEX) = "USD"
                MULTIPLY USD-CONVERSION-RATE BY CURRENT-AMOUNT
            ELSE
-               IF TRANS-CURRENCY(CUST-IX CURRENT-INDEX) = "EUR"
+               IF TRANS-CURRENCY
+                       OF TRANSACTION(CUST-IX, CURRENT-INDEX) = "EUR"
                    MULTIPLY EUR-CONVERSION-RATE BY CURRENT-AMOUNT
                END-IF
            END-IF
@@ -168,7 +150,7 @@
            MOVE CURRENT-AMOUNT TO CURRENT-AMOUNT-DKK
            MOVE FUNCTION TRIM(CURRENT-AMOUNT-DKK) TO DKK-STRING
            STRING FUNCTION TRIM(PRETTY-NUMBER) " "
-               TRANS-CURRENCY(CUST-IX CURRENT-INDEX)
+               TRANS-CURRENCY OF TRANSACTION(CUST-IX, CURRENT-INDEX)
                DELIMITED BY SIZE INTO AMOUNT-STRING
 
            STRING "| " CURRENT-TIMESTAMP(1:10)
@@ -176,7 +158,7 @@
                "  |  " CURRENT-TYPE
                " | " DKK-STRING
                " | " AMOUNT-STRING
-               " | " TRANS-STORE(CUST-IX CURRENT-INDEX)
+               " | " TRANS-STORE OF TRANSACTION(CUST-IX, CURRENT-INDEX)
                "|" DELIMITED BY SIZE INTO STMNT-RECORD
            PERFORM WRITE-LINE-OUT
            EXIT.
@@ -195,7 +177,8 @@
        PRINT-STATEMENT.
            INITIALIZE BALANCE CURRENT-INBOUND CURRENT-OUTBOUND
                    CURRENT-BANK
-           MOVE TRANS-BANK-CODE(CUST-IX 1) TO CURRENT-BANK
+           MOVE TRANS-BANK-CODE OF TRANSACTION(CUST-IX, 1)
+               TO CURRENT-BANK
            MOVE 50000.00 TO BALANCE
            MOVE "====================================" TO STMNT-RECORD
            PERFORM WRITE-LINE-OUT.

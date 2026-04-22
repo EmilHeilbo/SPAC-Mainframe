@@ -33,7 +33,6 @@
 
        01  TRANSACTIONS.
            05  CUST-MAX             PIC 9(5)       VALUE ZEROES.
-           05  TEMP-CUSTOMER        PIC X(20032).
            05  CUSTOMER        OCCURS 1 TO 10000 TIMES
                                DEPENDING ON CUST-MAX
                                INDEXED BY CUST-IX.
@@ -47,12 +46,12 @@
        77  EUR-RATE                 PIC 9V99       VALUE 7.50.
        77  RECIPIENT-INDENT         PIC X(20)      VALUE SPACES.
        77  BUBBLE-IX                PIC 9(5).
+       77  TEMP-ENTRY               PIC X(50000).
 
        01  STATISTICS.
            05  MAX-REPORTS          PIC 9(5)       VALUE ZEROES.
            05  TOP-CUSTOMERS   OCCURS 3 TIMES      INDEXED BY IX.
                10  TOP-CUSTOMER     PIC 9(5)       VALUE ZEROES.
-           05  TEMP-REPORT          PIC X(80)      VALUE SPACES.
            05  TEMP-TYPE            PIC X(15)      VALUE SPACES.
            05  INBOUND-PRETTY       PIC Z(11)9.99.
            05  OUTBOUND-PRETTY      PIC Z(11)9.99+.
@@ -234,18 +233,12 @@
        BUBBLE-SORT-CUSTOMERS.
            DISPLAY "Sorting "CUST-MAX" customers, this may take a bit.."
            DISPLAY "Estimated time is 7 seconds per 1'000 customers"
-           PERFORM VARYING CUST-IX FROM 1 BY 1 UNTIL CUST-IX > CUST-MAX
-               PERFORM VARYING BUBBLE-IX FROM 1 BY 1
-                       UNTIL BUBBLE-IX >= CUST-MAX - CUST-IX + 1
-                   IF CUST-BALANCE OF CUSTOMER(BUBBLE-IX)
-                           < CUST-BALANCE OF CUSTOMER(BUBBLE-IX + 1)
-                       MOVE CUSTOMER(BUBBLE-IX) TO TEMP-CUSTOMER
-                       MOVE CUSTOMER(BUBBLE-IX + 1)
-                               TO CUSTOMER(BUBBLE-IX)
-                       MOVE TEMP-CUSTOMER TO CUSTOMER(BUBBLE-IX + 1)
-                   END-IF
-               END-PERFORM
-           END-PERFORM
+           COPY BB-SORT REPLACING
+               ==:IX-OUTER:== BY ==CUST-IX==
+               ==:IX-INNER:== BY ==BUBBLE-IX==
+               ==:TABLE-NAME:== BY ==CUSTOMER==
+               ==:TABLE-MAX:== BY ==CUST-MAX==
+               ==:SORT-FIELD:== BY ==CUST-BALANCE==.
            EXIT.
 
        DISPLAY-TOP-3-CUSTOMERS.
@@ -263,19 +256,12 @@
 
        BUBBLE-SORT-REPORTS.
            DISPLAY "Sorting " MAX-REPORTS " reports using BUBBLE SORT"
-           PERFORM VARYING REPORT-IX FROM 1 BY 1
-                   UNTIL REPORT-IX > MAX-REPORTS
-               PERFORM VARYING BUBBLE-IX FROM 1 BY 1
-                       UNTIL BUBBLE-IX >= MAX-REPORTS - REPORT-IX + 1
-                   IF STAT-PERIOD(BUBBLE-IX)
-                           > STAT-PERIOD(BUBBLE-IX + 1)
-                       MOVE MONTHLY-STATS(BUBBLE-IX) TO TEMP-REPORT
-                       MOVE MONTHLY-STATS(BUBBLE-IX + 1)
-                               TO MONTHLY-STATS(BUBBLE-IX)
-                       MOVE TEMP-REPORT TO MONTHLY-STATS(BUBBLE-IX + 1)
-                   END-IF
-               END-PERFORM
-           END-PERFORM
+           COPY BB-SORT REPLACING
+               ==:IX-OUTER:== BY ==REPORT-IX==
+               ==:IX-INNER:== BY ==BUBBLE-IX==
+               ==:TABLE-NAME:== BY ==MONTHLY-STATS==
+               ==:TABLE-MAX:== BY ==MAX-REPORTS==
+               ==:SORT-FIELD:== BY ==STAT-PERIOD==.
            EXIT.
 
        GENERATE-MONTHLY-STATS.

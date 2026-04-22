@@ -182,22 +182,14 @@
            EXIT.
 
        SORT-TRANSACTIONS.
-           PERFORM VARYING CURRENT-INDEX FROM 1 BY 1
-                   UNTIL CURRENT-INDEX > TRANS-COUNT(CUST-IX)
-                PERFORM VARYING BUBBLE-IX FROM 1 BY 1
-                        UNTIL BUBBLE-IX >= (TRANS-COUNT(CUST-IX)
-                            + 1 - CURRENT-INDEX)
-                   IF TRANS-TIMESTAMP(CUST-IX, BUBBLE-IX + 1)
-                           < TRANS-TIMESTAMP(CUST-IX, BUBBLE-IX)
-                       MOVE TRANSACTION(CUST-IX, BUBBLE-IX)
-                           TO TRANS-RECORD
-                       MOVE TRANSACTION(CUST-IX, BUBBLE-IX + 1)
-                           TO TRANSACTION(CUST-IX, BUBBLE-IX)
-                       MOVE TRANS-RECORD
-                           TO TRANSACTION(CUST-IX, BUBBLE-IX + 1)
-                   END-IF
-               END-PERFORM
-           END-PERFORM.
+           COPY BB-SORT REPLACING
+               ==:IX-OUTER:== BY ==CURRENT-INDEX==
+               ==:IX-INNER:== BY ==BUBBLE-IX==
+               ==:TABLE-NAME:(== BY ==TRANSACTION(CUST-IX, ==
+               ==:TABLE-NAME:== BY ==TRANSACTION==
+               ==:SORT-FIELD:== BY ==TRANS-TIMESTAMP==
+               ==:TABLE-MAX:== BY ==TRANS-COUNT(CUST-IX)==
+               ==TEMP-ENTRY== BY ==TRANS-RECORD==.
            EXIT.
 
        PRINT-STATEMENT.
